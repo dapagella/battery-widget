@@ -281,7 +281,7 @@ namespace BatteryWidget
         public List<DeviceInfo> Poll()
         {
             var res = new List<DeviceInfo>();
-            Found = false;
+            bool found = false;      // published only at the end: the XInput source reads Found from another thread and must never see a half-done poll
             try
             {
                 // every GameSir dongle (Nova, Nova 2, T4 Nova Lite ...): same vendor id, same 65-byte vendor report; the model is not hard-coded
@@ -298,13 +298,14 @@ namespace BatteryWidget
                         if (b == 255) { charging = true; pct = -1; }
                         else if (b > 100) { charging = (b & 0x80) != 0; pct = b & 0x7F; }
                         if (pct == 0 && !charging) continue; // dongle answers with 0 when the controller is off
-                        Found = true;
+                        found = true;
                         res.Add(new DeviceInfo { Key = "gamesir:" + h.Pid.ToString("x4"), Name = gamepadName(), Kind = Kind.Gamepad, Percent = pct, Charging = charging, Connection = "2.4 GHz", Source = "gamesir" });
                         break;
                     }
                 }
             }
             catch (Exception e) { Log.W("gamesir: " + e.Message); return null; }
+            Found = found;
             if (res.Count == 0 && had) { had = false; Found = true; return null; } // one-poll grace if a read just failed
             had = res.Count > 0;
             return res;
@@ -315,10 +316,17 @@ namespace BatteryWidget
     public class XInputSource : ISource
     {
         public string Name { get { return "xinput"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 10; } }     // cheap call; a pad that was asleep shows up a few seconds after you touch it
         readonly Func<string> gamepadName;
         bool warmed;
         public XInputSource(Func<string> name) { gamepadName = name; }
+
+        DateTime dongleChecked = DateTime.MinValue; bool dongleSeen;
+        bool HasGameSirReceiver()     // listing HID devices is the costly part: look once a minute
+        {
+            if ((DateTime.UtcNow - dongleChecked).TotalSeconds > 60) { dongleChecked = DateTime.UtcNow; dongleSeen = Native.FindHid(0x3537, null).Any(); }
+            return dongleSeen;
+        }
         public void Kick() { }
 
         public List<DeviceInfo> Poll()
@@ -335,7 +343,7 @@ namespace BatteryWidget
                     Log.W("xinput " + i + " r=" + r + " type=" + bi.BatteryType + " level=" + bi.BatteryLevel);
                     // 0 = disconnected, 1 = wired (no battery to show) — except behind a GameSir receiver: its pad is wireless but the receiver
                     // always says "wired". There the pad is listed even when its battery can't be read ("--"), instead of not showing at all.
-                    bool dongle = bi.BatteryType == 1 && Native.FindHid(0x3537, null).Any();
+                    bool dongle = bi.BatteryType == 1 && HasGameSirReceiver();
                     if (r != 0 || bi.BatteryType == 0 || (bi.BatteryType == 1 && !dongle)) continue;
                     var d = new DeviceInfo { Key = "xinput:" + i, Name = gamepadName(), Kind = Kind.Gamepad, Source = "xinput" };
                     if (dongle) { d.Connection = "2.4 GHz"; d.Percent = -1; }

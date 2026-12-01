@@ -112,7 +112,7 @@ namespace BatteryWidget
                 toaster.Show(new ToastItem { Title = "G915 X LIGHTSPEED TKL", Body = Loc.T("Batería baja") + ": 18 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Warn, Kind = Kind.Keyboard, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "HyperX Cloud II Wireless", Body = Loc.T("Batería muy baja") + ": 8 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Bad, Kind = Kind.Headset, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "G305", Body = Loc.T("Cargado al 100 %.") + " " + Loc.T("Ya puedes desenchufarlo."), Accent = Theme.Good, Kind = Kind.Mouse, Seconds = 4 });
-                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.6)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
+                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.7)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
             };
             t.Start();
         }
@@ -605,8 +605,7 @@ namespace BatteryWidget
         }
 
         double curScale = 1, fitCap = 2.2;
-        IntPtr curTray; string lastKey = ""; bool inReposition, rebuildingForCap; DateTime lastDpiFix = DateTime.MinValue;
-        Timer appsTimer;
+        IntPtr curTray; string lastKey = ""; bool inReposition, rebuildingForCap;        Timer appsTimer;
 
         Native.Mon PickMonitor(List<Native.Mon> mons)
         {
@@ -688,15 +687,10 @@ namespace BatteryWidget
             int hgt = horizontal ? tbH : (int)(44 * scale), x, y;
             if (horizontal)
             {
-                int right = t.Primary ? tb.Right - (int)(250 * scale) : tb.Right - (int)(170 * scale);
-                RECT nr; IntPtr notify = tray == IntPtr.Zero ? IntPtr.Zero : Native.FindWindowEx(tray, IntPtr.Zero, "TrayNotifyWnd", null);
-                if (notify != IntPtr.Zero && Native.GetWindowRect(notify, out nr) && nr.Right > nr.Left && nr.Left > tb.Left + (tb.Right - tb.Left) / 2) right = nr.Left;
-                int baseX = right - w - (int)(4 * scale);
-                x = baseX + (int)(cfg.OffsetX * scale);
-                int minVisible = Math.Max(tb.Left + (int)(4 * scale), appsRight != NoEdge ? appsRight + (int)(6 * scale) : int.MinValue);   // screens left of / above the main one have negative coordinates: 0 is not "unknown"
-                int minX = minVisible, maxX = tb.Right - w - (int)(2 * scale);
-                if (x > maxX) x = maxX;
-                if (x < minX) x = minX;           // never over the taskbar's app buttons
+                RECT nr; int notifyLeft = NoEdge; IntPtr notify = tray == IntPtr.Zero ? IntPtr.Zero : Native.FindWindowEx(tray, IntPtr.Zero, "TrayNotifyWnd", null);
+                if (notify != IntPtr.Zero && Native.GetWindowRect(notify, out nr) && nr.Right > nr.Left) notifyLeft = nr.Left;
+                int baseX;
+                x = PlaceX(tb.Left, tb.Right, notifyLeft, appsRight, w, cfg.OffsetX, scale, t.Primary, t.Rect.Left, t.Rect.Right, out baseX);
                 if (dragging) cfg.OffsetX = (x - baseX) / scale; // while dragging, don't keep "winding up" past the limits
                 y = tb.Top;
             }
@@ -708,6 +702,23 @@ namespace BatteryWidget
             inReposition = true;
             try { Native.SetWindowPos(hwnd, Native.HWND_TOPMOST, x, y, w, hgt, Native.SWP_NOACTIVATE | (Suppressed ? 0u : Native.SWP_SHOWWINDOW)); }
             finally { inReposition = false; }
+        }
+
+        /// <summary>Left edge of the widget on a horizontal taskbar. Pure arithmetic (no Windows calls) so it can be tested, including screens
+        /// with negative coordinates. notifyLeft / appsRight = NoEdge when unknown. baseX is where it sits with no user offset.</summary>
+        public static int PlaceX(int tbLeft, int tbRight, int notifyLeft, int appsRight, int w, double offsetX, double scale, bool primary, int screenLeft, int screenRight, out int baseX)
+        {
+            int right = primary ? tbRight - (int)(250 * scale) : tbRight - (int)(170 * scale);        // guess for the clock/tray width
+            if (notifyLeft != NoEdge && notifyLeft > tbLeft + (tbRight - tbLeft) / 2) right = notifyLeft;   // the real tray edge, when it is on the right half
+            baseX = right - w - (int)(4 * scale);
+            int x = baseX + (int)(offsetX * scale);
+            int minX = Math.Max(tbLeft + (int)(4 * scale), appsRight != NoEdge ? appsRight + (int)(6 * scale) : int.MinValue);   // never over the app buttons
+            int maxX = tbRight - w - (int)(2 * scale);
+            if (x > maxX) x = maxX;
+            if (x < minX) x = minX;
+            if (x + w > screenRight) x = screenRight - w;     // and always fully on its screen
+            if (x < screenLeft) x = screenLeft;
+            return x;
         }
 
         protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
@@ -735,7 +746,7 @@ namespace BatteryWidget
 
         // ---- right edge of the taskbar's app buttons (UI Automation, polled rarely, off the UI thread) ----
         readonly Dictionary<IntPtr, int> appsEdge = new Dictionary<IntPtr, int>();
-        const int NoEdge = int.MinValue;     // "app buttons' edge not known"
+        public const int NoEdge = int.MinValue;     // "app buttons' edge not known"
         int AppsRight(IntPtr tray)
         {
             if (tray == IntPtr.Zero) return NoEdge;

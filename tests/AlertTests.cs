@@ -18,6 +18,8 @@ static class T
 
     static void Path(string name, string p, ushort vid, ushort[] pids, bool want) { bool ok = Native.PathMatches(p.ToLowerInvariant(), vid, pids) == want; if (!ok) fails++; Console.WriteLine((ok ? "PASS " : "FAIL ") + name); }
 
+    static void Check(string name, bool ok) { if (!ok) fails++; Console.WriteLine((ok ? "PASS " : "FAIL ") + name); }
+
     static void Main()
     {
         Fresh(); Step(0, D("mouse", 90)); Step(15, D("mouse", 90)); Step(60, D("mouse", 90)); Expect("mouse stays at 90 %: nothing", 0);
@@ -43,6 +45,15 @@ static class T
         Path("USB DualShock 4 path", @"\\?\hid#vid_054c&pid_09cc&col01#7&1#{4d1e55b2}", 0x054C, ds4, true);
         Path("Bluetooth DualShock 4 path", @"\\?\hid#{00001124-0000-1000-8000-00805f9b34fb}_dev_vid&0002054c_pid&09cc_rev&0100_aabbcc#9&2&0000#{4d1e55b2}", 0x054C, ds4, true);
         Path("other Bluetooth vendor", @"\\?\hid#{00001124-0000-1000-8000-00805f9b34fb}_dev_vid&0002046d_pid&b023_rev&0100#9&2&0000", 0x054C, ds4, false);
+        int bx; const int N = WidgetWindow.NoEdge;
+        // main screen 0..1920, taskbar 1032..1080, widget 104 wide
+        Check("main screen: sits left of the tray guess (x=1920-170-104-4)", WidgetWindow.PlaceX(0, 1920, N, N, 104, 0, 1, false, 0, 1920, out bx) == 1642);
+        Check("main screen: real tray edge wins", WidgetWindow.PlaceX(0, 1920, 1700, N, 104, 0, 1, true, 0, 1920, out bx) == 1592);
+        Check("main screen: never over the app buttons", WidgetWindow.PlaceX(0, 1920, N, 1700, 104, -500, 1, true, 0, 1920, out bx) == 1706);
+        Check("left screen (-1920..0): ends inside its screen", WidgetWindow.PlaceX(-1920, 0, N, N, 104, 0, 1, false, -1920, 0, out bx) == -278);
+        Check("left screen: can be dragged further left (the 1.2.5 bug pinned it over the clock)", WidgetWindow.PlaceX(-1920, 0, N, N, 104, -300, 1, false, -1920, 0, out bx) == -578);
+        Check("left screen: app buttons limit works with negative coordinates", WidgetWindow.PlaceX(-1920, 0, N, -900, 104, -2000, 1, false, -1920, 0, out bx) == -894);
+        Check("left screen: huge positive offset stays on screen", WidgetWindow.PlaceX(-1920, 0, N, N, 104, 5000, 1, false, -1920, 0, out bx) == -106);
         Console.WriteLine(fails == 0 ? "\nALL PASSED" : "\nFAILURES: " + fails);
         Environment.Exit(fails == 0 ? 0 : 1);
     }

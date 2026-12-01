@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.7
+- Fixed: a GameSir pad on its receiver showed twice (one entry from the receiver, one from XInput) since 1.2.5. The two sources no longer race each other.
+- Improved: a pad that went to sleep shows up within ~10 s of touching it (XInput is checked every 10 s instead of 30 s).
+- Internal: the widget's horizontal placement is now a pure function with tests, including screens with negative coordinates; removed unused code.
+
 ## 1.2.6
 - Fixed: on a screen to the left of (or above) the main one the widget was stuck over the clock and could not be moved. The "left limit" used 0 when unknown, which is wrong when coordinates are negative.
 - "Save diagnostics" also listens to each GameSir collection for 2 s.
