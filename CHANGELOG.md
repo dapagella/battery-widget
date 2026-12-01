@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.6
+- Fixed: on a screen to the left of (or above) the main one the widget was stuck over the clock and could not be moved. The "left limit" used 0 when unknown, which is wrong when coordinates are negative.
+- "Save diagnostics" also listens to each GameSir collection for 2 s.
+
 ## 1.2.5
 - Fixed: a GameSir pad on its 2.4 GHz receiver (T4 Nova Lite) did not show at all when its battery could not be read, because the receiver reports every pad as wired. It is now listed while the pad is on, with "--" if no percentage is available.
 

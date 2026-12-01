@@ -80,6 +80,9 @@ namespace BatteryWidget
                     string err; var reps = Native.HidExchange(h, new byte[] { 0x00, 0x01, 0x01, 0x00 }, 1200, out err, false);
                     sb.AppendLine("  " + h.Pid.ToString("X4") + " -> " + (err != null ? "error " + err : reps.Count == 0 ? "no reply" : string.Join(" | ", reps.Take(2).Select(r => BitConverter.ToString(r, 0, Math.Min(r.Length, 24))))));
                 }
+                // what each GameSir collection sends by itself for 2 s (the battery may travel in an ordinary input report)
+                foreach (var h in seen.Where(x => x.Vid == 0x3537 && x.InLen > 0))
+                    sb.AppendLine("  listen " + h.Pid.ToString("X4") + " page=" + h.UsagePage.ToString("X") + "/" + h.Usage.ToString("X") + " in=" + h.InLen + " -> " + Native.HidSample(h, 2000));
                 for (int i = 0; i < 4; i++) { Native.XINPUT_BATTERY_INFORMATION bi; int r = Native.XInputGetBatteryInformation(i, 0, out bi); sb.AppendLine("  xinput " + i + " result=" + r + " type=" + bi.BatteryType + " level=" + bi.BatteryLevel); }
             }
             catch (Exception e) { sb.AppendLine("  error: " + e.Message); }

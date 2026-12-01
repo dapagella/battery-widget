@@ -112,7 +112,7 @@ namespace BatteryWidget
                 toaster.Show(new ToastItem { Title = "G915 X LIGHTSPEED TKL", Body = Loc.T("Batería baja") + ": 18 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Warn, Kind = Kind.Keyboard, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "HyperX Cloud II Wireless", Body = Loc.T("Batería muy baja") + ": 8 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Bad, Kind = Kind.Headset, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "G305", Body = Loc.T("Cargado al 100 %.") + " " + Loc.T("Ya puedes desenchufarlo."), Accent = Theme.Good, Kind = Kind.Mouse, Seconds = 4 });
-                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.5)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
+                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.6)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
             };
             t.Start();
         }
@@ -693,7 +693,7 @@ namespace BatteryWidget
                 if (notify != IntPtr.Zero && Native.GetWindowRect(notify, out nr) && nr.Right > nr.Left && nr.Left > tb.Left + (tb.Right - tb.Left) / 2) right = nr.Left;
                 int baseX = right - w - (int)(4 * scale);
                 x = baseX + (int)(cfg.OffsetX * scale);
-                int minVisible = Math.Max(tb.Left + (int)(4 * scale), appsRight > 0 ? appsRight + (int)(6 * scale) : 0);
+                int minVisible = Math.Max(tb.Left + (int)(4 * scale), appsRight != NoEdge ? appsRight + (int)(6 * scale) : int.MinValue);   // screens left of / above the main one have negative coordinates: 0 is not "unknown"
                 int minX = minVisible, maxX = tb.Right - w - (int)(2 * scale);
                 if (x > maxX) x = maxX;
                 if (x < minX) x = minX;           // never over the taskbar's app buttons
@@ -735,17 +735,18 @@ namespace BatteryWidget
 
         // ---- right edge of the taskbar's app buttons (UI Automation, polled rarely, off the UI thread) ----
         readonly Dictionary<IntPtr, int> appsEdge = new Dictionary<IntPtr, int>();
+        const int NoEdge = int.MinValue;     // "app buttons' edge not known"
         int AppsRight(IntPtr tray)
         {
-            if (tray == IntPtr.Zero) return 0;
-            lock (appsEdge) { int v; return appsEdge.TryGetValue(tray, out v) ? v : 0; }
+            if (tray == IntPtr.Zero) return NoEdge;
+            lock (appsEdge) { int v; return appsEdge.TryGetValue(tray, out v) ? v : NoEdge; }
         }
         void StartAppsWatcher()
         {
             appsTimer = new Timer(_ =>
             {
                 var tray = curTray; if (tray == IntPtr.Zero || fullscreenHidden) return;
-                int edge = 0;
+                int edge = NoEdge;
                 try
                 {
                     var root = System.Windows.Automation.AutomationElement.FromHandle(tray);
@@ -759,7 +760,7 @@ namespace BatteryWidget
                 }
                 catch { }
                 bool changed;
-                lock (appsEdge) { int old; appsEdge.TryGetValue(tray, out old); changed = Math.Abs(old - edge) > 2; appsEdge[tray] = edge; }
+                lock (appsEdge) { int old; if (!appsEdge.TryGetValue(tray, out old)) old = NoEdge; changed = Math.Abs((long)old - edge) > 2; appsEdge[tray] = edge; }
                 if (changed) Dispatcher.BeginInvoke(new Action(() => Reposition(true)));
             }, null, 1500, 15000);
         }
