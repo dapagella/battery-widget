@@ -54,6 +54,9 @@ static class T
         Check("left screen: can be dragged further left (the 1.2.5 bug pinned it over the clock)", WidgetWindow.PlaceX(-1920, 0, N, N, 104, -300, 1, false, -1920, 0, out bx) == -578);
         Check("left screen: app buttons limit works with negative coordinates", WidgetWindow.PlaceX(-1920, 0, N, -900, 104, -2000, 1, false, -1920, 0, out bx) == -894);
         Check("left screen: huge positive offset stays on screen", WidgetWindow.PlaceX(-1920, 0, N, N, 104, 5000, 1, false, -1920, 0, out bx) == -106);
+        Check("GameSir charging estimate: starts at the last real level", GameSirSource.ChargeEstimate(20, 0) == 20);
+        Check("GameSir charging estimate: grows ~0.8 %/min", GameSirSource.ChargeEstimate(20, 50) == 60);
+        Check("GameSir charging estimate: never reaches 100 by guessing", GameSirSource.ChargeEstimate(90, 600) == 99);
         var us = SelfUninstall.BuildScript(@"C:\Users\x\AppData\Local\Programs\BatteryWidget\BatteryWidget.exe", @"C:\Users\x\AppData\Roaming\BatteryWidget", @"C:\Users\x\AppData\Local\Programs\BatteryWidget", @"C:\Temp\");
         Check("uninstall script: installed copy removes exe, settings and install folder", us.Contains("rmdir /s /q \"C:\\Users\\x\\AppData\\Roaming\\BatteryWidget\"") && us.Contains("rmdir /s /q \"C:\\Users\\x\\AppData\\Local\\Programs\\BatteryWidget\"") && us.Contains("del /f /q \"C:\\Users\\x\\AppData\\Local\\Programs\\BatteryWidget\\BatteryWidget.exe\""));
         var up = SelfUninstall.BuildScript(@"D:\Downloads\BatteryWidget.exe", @"C:\Users\x\AppData\Roaming\BatteryWidget", null, @"C:\Temp\");

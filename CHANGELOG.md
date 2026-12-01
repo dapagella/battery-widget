@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.9
+- New: a GameSir pad that is charging now shows a percentage instead of "--". The receiver only says "charging" and gives no level, so the widget starts from the last real reading (remembered between runs) and estimates about 0.8 %/min while charging, marked "estimated" in the tooltip. Once the pad stops charging, the real value is shown again. With no earlier real reading it still shows "--".
+
 ## 1.2.8
 - New: right-click → **Uninstall**. After you confirm, it removes the widget and nothing else: the program, its settings, its start-with-Windows entries (startup task and Run key), its "Installed apps" entry and shortcut. A portable copy removes only its own exe and settings, never its folder. Other programs and vendor software are not touched.
 

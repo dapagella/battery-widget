@@ -278,6 +278,37 @@ namespace BatteryWidget
         public GameSirSource(Func<string> name) { gamepadName = name; }
         public void Kick() { }
 
+        DateTime chargeSince = DateTime.MinValue;
+        static string LastFile { get { return System.IO.Path.Combine(Config.Dir, "gamesir-last.txt"); } }
+
+        /// <summary>Estimated level while charging: last real reading + ~0.8 %/min (a full charge in about two hours), never above 99.</summary>
+        public static int ChargeEstimate(int lastPct, double minutesCharging)
+        {
+            return (int)Math.Min(99, Math.Round(Math.Max(0, lastPct) + Math.Max(0, minutesCharging) * 0.8));
+        }
+
+        static int lastKnown = -1;
+        static void RememberLevel(int pct)
+        {
+            if (pct == lastKnown) return;
+            lastKnown = pct;
+            try { System.IO.Directory.CreateDirectory(Config.Dir); System.IO.File.WriteAllText(LastFile, pct + "|" + DateTime.UtcNow.Ticks); } catch { }
+        }
+        static int LastLevel()    // the last real reading, also from a previous run (ignored when older than a week)
+        {
+            if (lastKnown > 0) return lastKnown;
+            try
+            {
+                if (System.IO.File.Exists(LastFile))
+                {
+                    var p = System.IO.File.ReadAllText(LastFile).Split('|');
+                    if (p.Length == 2 && (DateTime.UtcNow - new DateTime(long.Parse(p[1]), DateTimeKind.Utc)).TotalDays < 7) lastKnown = int.Parse(p[0]);
+                }
+            }
+            catch { }
+            return lastKnown;
+        }
+
         public List<DeviceInfo> Poll()
         {
             var res = new List<DeviceInfo>();
@@ -299,7 +330,16 @@ namespace BatteryWidget
                         else if (b > 100) { charging = (b & 0x80) != 0; pct = b & 0x7F; }
                         if (pct == 0 && !charging) continue; // dongle answers with 0 when the controller is off
                         found = true;
-                        res.Add(new DeviceInfo { Key = "gamesir:" + h.Pid.ToString("x4"), Name = gamepadName(), Kind = Kind.Gamepad, Percent = pct, Charging = charging, Connection = "2.4 GHz", Source = "gamesir" });
+                        bool estimated = false;
+                        if (!charging && pct > 0) { chargeSince = DateTime.MinValue; RememberLevel(pct); }
+                        else if (charging && pct < 0)
+                        {
+                            // while charging the receiver says "charging" but gives no percentage: start from the last real reading and estimate
+                            if (chargeSince == DateTime.MinValue) chargeSince = DateTime.UtcNow;
+                            int basePct = LastLevel();
+                            if (basePct > 0) { pct = ChargeEstimate(basePct, (DateTime.UtcNow - chargeSince).TotalMinutes); estimated = true; }
+                        }
+                        res.Add(new DeviceInfo { Key = "gamesir:" + h.Pid.ToString("x4"), Name = gamepadName(), Kind = Kind.Gamepad, Percent = pct, Charging = charging, Estimated = estimated, Connection = "2.4 GHz", Source = "gamesir" });
                         break;
                     }
                 }
