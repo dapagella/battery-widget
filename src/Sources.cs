@@ -333,9 +333,12 @@ namespace BatteryWidget
                     Native.XINPUT_BATTERY_INFORMATION bi;
                     int r = Native.XInputGetBatteryInformation(i, 0, out bi);
                     Log.W("xinput " + i + " r=" + r + " type=" + bi.BatteryType + " level=" + bi.BatteryLevel);
-                    if (r != 0 || bi.BatteryType == 0 || bi.BatteryType == 1) continue; // 0 = disconnected, 1 = wired (no battery to show)
+                    // 0 = disconnected, 1 = wired (no battery to show) — except behind a GameSir receiver: its pad is wireless but the receiver
+                    // always says "wired". There the pad is listed even when its battery can't be read ("--"), instead of not showing at all.
+                    bool dongle = bi.BatteryType == 1 && Native.FindHid(0x3537, null).Any();
+                    if (r != 0 || bi.BatteryType == 0 || (bi.BatteryType == 1 && !dongle)) continue;
                     var d = new DeviceInfo { Key = "xinput:" + i, Name = gamepadName(), Kind = Kind.Gamepad, Source = "xinput" };
-                    if (bi.BatteryType == 1) { d.Connection = "USB / cable"; d.Percent = -1; }
+                    if (dongle) { d.Connection = "2.4 GHz"; d.Percent = -1; }
                     else
                     {
                         d.Connection = "Inalámbrico";

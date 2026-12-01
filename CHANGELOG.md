@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.5
+- Fixed: a GameSir pad on its 2.4 GHz receiver (T4 Nova Lite) did not show at all when its battery could not be read, because the receiver reports every pad as wired. It is now listed while the pad is on, with "--" if no percentage is available.
+
 ## 1.2.4
 - Fixed: with the second screen to the left of (or above) the main one, the widget could end up in the wrong place, over the weather widget. The taskbar is now matched to its screen through Windows itself, the widget is always kept fully inside its screen, and it is placed again once Windows has finished moving it between screens of different scale.
 - New: every GameSir 2.4 GHz receiver is read, not just one model (T4 Nova Lite and others of the family).
