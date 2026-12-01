@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.8
+- New: right-click → **Uninstall**. After you confirm, it removes the widget and nothing else: the program, its settings, its start-with-Windows entries (startup task and Run key), its "Installed apps" entry and shortcut. A portable copy removes only its own exe and settings, never its folder. Other programs and vendor software are not touched.
+
 ## 1.2.7
 - Fixed: a GameSir pad on its receiver showed twice (one entry from the receiver, one from XInput) since 1.2.5. The two sources no longer race each other.
 - Improved: a pad that went to sleep shows up within ~10 s of touching it (XInput is checked every 10 s instead of 30 s).

@@ -112,7 +112,7 @@ namespace BatteryWidget
                 toaster.Show(new ToastItem { Title = "G915 X LIGHTSPEED TKL", Body = Loc.T("Batería baja") + ": 18 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Warn, Kind = Kind.Keyboard, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "HyperX Cloud II Wireless", Body = Loc.T("Batería muy baja") + ": 8 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Bad, Kind = Kind.Headset, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "G305", Body = Loc.T("Cargado al 100 %.") + " " + Loc.T("Ya puedes desenchufarlo."), Accent = Theme.Good, Kind = Kind.Mouse, Seconds = 4 });
-                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.7)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
+                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.8)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
             };
             t.Start();
         }
@@ -934,8 +934,27 @@ namespace BatteryWidget
             var auto = Mi("Iniciar con Windows"); auto.IsCheckable = true; auto.IsChecked = Config.GetAutoStart();
             auto.Click += (s, e) => { bool want = auto.IsChecked; System.Threading.ThreadPool.QueueUserWorkItem(_ => Config.SetAutoStart(want, true)); }; m.Items.Add(auto);
             m.Items.Add(Sep());
+            var un = Mi("Desinstalar"); un.Click += (s, e) => ConfirmUninstall(); m.Items.Add(un);
             var ex = Mi("Salir"); ex.Click += (s, e) => { UserQuit.Mark(); Application.Current.Shutdown(); }; m.Items.Add(ex);
             return m;
+        }
+
+        void ConfirmUninstall()
+        {
+            var ask = MessageBox.Show(Loc.T("¿Desinstalar Battery Widget de este equipo?\n\nSe borran el widget y sus ajustes. No se toca nada más."),
+                "Battery Widget", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (ask != MessageBoxResult.Yes) return;
+            Hide();
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool taskGone; bool ok = SelfUninstall.Run(out taskGone);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!ok) { Show(); MessageBox.Show(Loc.T("No se pudo desinstalar. Puedes hacerlo desde Configuración → Aplicaciones."), "Battery Widget", MessageBoxButton.OK, MessageBoxImage.Error); return; }
+                    if (!taskGone) MessageBox.Show(Loc.T("El widget se borró, pero Windows no permitió quitar su tarea de inicio. Es inofensiva (no encuentra el programa); puedes borrarla en el Programador de tareas: BatteryWidget."), "Battery Widget", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Application.Current.Shutdown();
+                }));
+            });
         }
 
         // =====================================================================

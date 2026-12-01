@@ -54,6 +54,11 @@ static class T
         Check("left screen: can be dragged further left (the 1.2.5 bug pinned it over the clock)", WidgetWindow.PlaceX(-1920, 0, N, N, 104, -300, 1, false, -1920, 0, out bx) == -578);
         Check("left screen: app buttons limit works with negative coordinates", WidgetWindow.PlaceX(-1920, 0, N, -900, 104, -2000, 1, false, -1920, 0, out bx) == -894);
         Check("left screen: huge positive offset stays on screen", WidgetWindow.PlaceX(-1920, 0, N, N, 104, 5000, 1, false, -1920, 0, out bx) == -106);
+        var us = SelfUninstall.BuildScript(@"C:\Users\x\AppData\Local\Programs\BatteryWidget\BatteryWidget.exe", @"C:\Users\x\AppData\Roaming\BatteryWidget", @"C:\Users\x\AppData\Local\Programs\BatteryWidget", @"C:\Temp\");
+        Check("uninstall script: installed copy removes exe, settings and install folder", us.Contains("rmdir /s /q \"C:\\Users\\x\\AppData\\Roaming\\BatteryWidget\"") && us.Contains("rmdir /s /q \"C:\\Users\\x\\AppData\\Local\\Programs\\BatteryWidget\"") && us.Contains("del /f /q \"C:\\Users\\x\\AppData\\Local\\Programs\\BatteryWidget\\BatteryWidget.exe\""));
+        var up = SelfUninstall.BuildScript(@"D:\Downloads\BatteryWidget.exe", @"C:\Users\x\AppData\Roaming\BatteryWidget", null, @"C:\Temp\");
+        Check("uninstall script: portable copy removes only its own exe and settings (never its folder)", up.Contains("del /f /q \"D:\\Downloads\\BatteryWidget.exe\"") && !up.Contains("rmdir /s /q \"D:\\Downloads") && up.Split(new[] { "rmdir" }, StringSplitOptions.None).Length == 2);
+        Check("uninstall script: percent signs in paths are escaped", SelfUninstall.BuildScript(@"C:\a%b\w.exe", null, null, @"C:\Temp\").Contains("C:\\a%%b\\w.exe"));
         Console.WriteLine(fails == 0 ? "\nALL PASSED" : "\nFAILURES: " + fails);
         Environment.Exit(fails == 0 ? 0 : 1);
     }
