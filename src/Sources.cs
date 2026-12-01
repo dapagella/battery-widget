@@ -63,6 +63,7 @@ namespace BatteryWidget
             W(s);
         }
         static readonly object L = new object();
+        public static string LastPlacement = "(none yet)";   // shown in "Save diagnostics"
         public static void W(string s)
         {
             if (!Enabled) return;
@@ -283,22 +284,24 @@ namespace BatteryWidget
             Found = false;
             try
             {
-                var h = Native.FindHid(0x3537, new ushort[] { 0x1098 }).FirstOrDefault(x => x.UsagePage == 0xFF7A || (x.OutLen == 65 && x.InLen == 65));
-                if (h == null) return res;
-                string err;
-                var rep = Native.HidExchange(h, new byte[] { 0x00, 0x01, 0x01, 0x00 }, 1200, out err, false);
-                Log.W("gamesir err=" + err + " reports=" + string.Join(" | ", rep.Select(r => BitConverter.ToString(r, 0, Math.Min(r.Length, 24)))));
-                foreach (var r in rep)
+                // every GameSir dongle (Nova, Nova 2, T4 Nova Lite ...): same vendor id, same 65-byte vendor report; the model is not hard-coded
+                foreach (var h in Native.FindHid(0x3537, null).Where(x => x.UsagePage == 0xFF7A || (x.OutLen == 65 && x.InLen == 65)))
                 {
-                    if (r.Length <= 19) continue;
-                    int b = r[19];
-                    bool charging = false; int pct = b;
-                    if (b == 255) { charging = true; pct = -1; }
-                    else if (b > 100) { charging = (b & 0x80) != 0; pct = b & 0x7F; }
-                    if (pct == 0 && !charging) continue; // dongle answers with 0 when the controller is off
-                    Found = true;
-                    res.Add(new DeviceInfo { Key = "gamesir:1098", Name = gamepadName(), Kind = Kind.Gamepad, Percent = pct, Charging = charging, Connection = "2.4 GHz", Source = "gamesir" });
-                    break;
+                    string err;
+                    var rep = Native.HidExchange(h, new byte[] { 0x00, 0x01, 0x01, 0x00 }, 1200, out err, false);
+                    Log.W("gamesir " + h.Pid.ToString("x4") + " err=" + err + " reports=" + string.Join(" | ", rep.Select(r => BitConverter.ToString(r, 0, Math.Min(r.Length, 24)))));
+                    foreach (var r in rep)
+                    {
+                        if (r.Length <= 19) continue;
+                        int b = r[19];
+                        bool charging = false; int pct = b;
+                        if (b == 255) { charging = true; pct = -1; }
+                        else if (b > 100) { charging = (b & 0x80) != 0; pct = b & 0x7F; }
+                        if (pct == 0 && !charging) continue; // dongle answers with 0 when the controller is off
+                        Found = true;
+                        res.Add(new DeviceInfo { Key = "gamesir:" + h.Pid.ToString("x4"), Name = gamepadName(), Kind = Kind.Gamepad, Percent = pct, Charging = charging, Connection = "2.4 GHz", Source = "gamesir" });
+                        break;
+                    }
                 }
             }
             catch (Exception e) { Log.W("gamesir: " + e.Message); return null; }

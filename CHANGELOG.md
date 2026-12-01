@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4
+- Fixed: with the second screen to the left of (or above) the main one, the widget could end up in the wrong place, over the weather widget. The taskbar is now matched to its screen through Windows itself, the widget is always kept fully inside its screen, and it is placed again once Windows has finished moving it between screens of different scale.
+- New: every GameSir 2.4 GHz receiver is read, not just one model (T4 Nova Lite and others of the family).
+- "Save diagnostics" now also lists screens, taskbar placement, what the GameSir receiver answers and what XInput reports.
+
 ## 1.2.3
 - Fixed: the right-click menu stayed open (blurry) until you clicked the widget. It now closes with a click anywhere outside it, or Esc.
 - Fixed: notices, the hover card, the size box and the menu no longer overlap. A notice waits while a menu or the size box is open, the hover card stays away while a notice shows, and nothing is placed past the screen edge.

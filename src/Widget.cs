@@ -112,7 +112,7 @@ namespace BatteryWidget
                 toaster.Show(new ToastItem { Title = "G915 X LIGHTSPEED TKL", Body = Loc.T("Batería baja") + ": 18 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Warn, Kind = Kind.Keyboard, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "HyperX Cloud II Wireless", Body = Loc.T("Batería muy baja") + ": 8 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Bad, Kind = Kind.Headset, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "G305", Body = Loc.T("Cargado al 100 %.") + " " + Loc.T("Ya puedes desenchufarlo."), Accent = Theme.Good, Kind = Kind.Mouse, Seconds = 4 });
-                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.3)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
+                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.4)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
             };
             t.Start();
         }
@@ -622,6 +622,7 @@ namespace BatteryWidget
             while ((h = Native.FindWindowEx(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
             {
                 RECT r; if (!Native.GetWindowRect(h, out r)) continue;
+                if (Native.MonitorFromWindow(h, 0) == t.H) return h;      // Windows' own answer first: right for screens left of / above the main one too
                 // match by horizontal position + any vertical overlap: an auto-hidden taskbar sits with only a sliver on the screen
                 int cx = (r.Left + r.Right) / 2;
                 if (cx >= t.Rect.Left && cx < t.Rect.Right && r.Top < t.Rect.Bottom && r.Bottom > t.Rect.Top) return h;
@@ -700,6 +701,10 @@ namespace BatteryWidget
                 y = tb.Top;
             }
             else { x = tb.Left + ((tb.Right - tb.Left) - w) / 2; y = tb.Bottom - hgt - (int)(80 * scale); }
+            // whatever happened above, the widget must end up fully inside its screen (left-hand and upper screens have negative coordinates)
+            if (x + w > t.Rect.Right) x = t.Rect.Right - w; if (x < t.Rect.Left) x = t.Rect.Left;
+            if (y + hgt > t.Rect.Bottom) y = t.Rect.Bottom - hgt; if (y < t.Rect.Top) y = t.Rect.Top;
+            Log.LastPlacement = "screen " + t.Rect.Left + "," + t.Rect.Top + "," + t.Rect.Right + "," + t.Rect.Bottom + " scale " + scale + " | taskbar " + tb.Left + "," + tb.Top + "," + tb.Right + "," + tb.Bottom + " | widget " + x + "," + y + " " + w + "x" + hgt + " | apps edge " + appsRight;
             inReposition = true;
             try { Native.SetWindowPos(hwnd, Native.HWND_TOPMOST, x, y, w, hgt, Native.SWP_NOACTIVATE | (Suppressed ? 0u : Native.SWP_SHOWWINDOW)); }
             finally { inReposition = false; }
@@ -708,11 +713,23 @@ namespace BatteryWidget
         protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
         {
             base.OnDpiChanged(oldDpi, newDpi);
+            // moving between screens of different DPI makes Windows resize the window to its own guess; place it again right away
+            // and once more when things have settled (never skipped: the second pass is what fixes a screen to the left of the main one)
             lastKey = "";
-            if ((DateTime.UtcNow - lastDpiFix).TotalMilliseconds > 700)
+            Dispatcher.BeginInvoke(new Action(() => Reposition(true)));
+            dpiSettle.Stop(); dpiSettle.Start();
+        }
+        DispatcherTimer dpiSettleT;
+        DispatcherTimer dpiSettle
+        {
+            get
             {
-                lastDpiFix = DateTime.UtcNow;
-                Dispatcher.BeginInvoke(new Action(() => Reposition(true)));
+                if (dpiSettleT == null)
+                {
+                    dpiSettleT = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                    dpiSettleT.Tick += (s, e) => { dpiSettleT.Stop(); lastKey = ""; try { Reposition(true); } catch (Exception ex) { Log.Err("settle: " + ex.Message); } };
+                }
+                return dpiSettleT;
             }
         }
 

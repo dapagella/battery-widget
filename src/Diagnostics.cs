@@ -71,6 +71,31 @@ namespace BatteryWidget
             catch (Exception e) { sb.AppendLine("  error: " + e.Message); }
             sb.AppendLine();
 
+            // --- GameSir: every dongle of the family and what it answers; XInput as Windows sees it ---
+            sb.AppendLine("== GameSir / XInput probe ==");
+            try
+            {
+                foreach (var h in seen.Where(x => x.Vid == 0x3537 && (x.UsagePage == 0xFF7A || (x.OutLen == 65 && x.InLen == 65))))
+                {
+                    string err; var reps = Native.HidExchange(h, new byte[] { 0x00, 0x01, 0x01, 0x00 }, 1200, out err, false);
+                    sb.AppendLine("  " + h.Pid.ToString("X4") + " -> " + (err != null ? "error " + err : reps.Count == 0 ? "no reply" : string.Join(" | ", reps.Take(2).Select(r => BitConverter.ToString(r, 0, Math.Min(r.Length, 24))))));
+                }
+                for (int i = 0; i < 4; i++) { Native.XINPUT_BATTERY_INFORMATION bi; int r = Native.XInputGetBatteryInformation(i, 0, out bi); sb.AppendLine("  xinput " + i + " result=" + r + " type=" + bi.BatteryType + " level=" + bi.BatteryLevel); }
+            }
+            catch (Exception e) { sb.AppendLine("  error: " + e.Message); }
+            sb.AppendLine();
+
+            // --- screens and taskbars (where the widget is placed) ---
+            sb.AppendLine("== Screens ==");
+            try
+            {
+                foreach (var m in Native.Monitors())
+                    sb.AppendLine("  " + (m.Primary ? "primary" : "secondary") + " rect=" + m.Rect.Left + "," + m.Rect.Top + "," + m.Rect.Right + "," + m.Rect.Bottom + " dpi-scale=" + m.Scale);
+                sb.AppendLine("  last widget placement: " + Log.LastPlacement);
+            }
+            catch (Exception e) { sb.AppendLine("  error: " + e.Message); }
+            sb.AppendLine();
+
             // --- what the widget currently shows ---
             sb.AppendLine("== log tail ==");
             try
