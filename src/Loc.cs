@@ -25,6 +25,7 @@ namespace BatteryWidget
             { "Pantalla", "Screen" }, { "Automática", "Automatic" }, { "Principal", "Primary" }, { "Secundaria", "Secondary" },
             { "Restablecer posición", "Reset position" }, { "Actualizar ahora", "Refresh now" }, { "Iniciar con Windows", "Start with Windows" },
             { "Salir", "Exit" }, { "Desinstalar", "Uninstall" },
+            { "Conectado, no reconocido", "Connected, not recognized" }, { "sin dato de batería", "no battery data" }, { "Sin dato de batería", "No battery data" }, { "Receptor USB", "USB receiver" },
             { "¿Desinstalar Battery Widget de este equipo?\n\nSe borran el widget y sus ajustes. No se toca nada más.", "Uninstall Battery Widget from this computer?\n\nThe widget and its settings are deleted. Nothing else is touched." },
             { "No se pudo desinstalar. Puedes hacerlo desde Configuración → Aplicaciones.", "Could not uninstall. You can do it from Settings → Apps." },
             { "El widget se borró, pero Windows no permitió quitar su tarea de inicio. Es inofensiva (no encuentra el programa); puedes borrarla en el Programador de tareas: BatteryWidget.", "The widget was removed, but Windows did not allow removing its startup task. It is harmless (it finds no program); you can delete it in Task Scheduler: BatteryWidget." },

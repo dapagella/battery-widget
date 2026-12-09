@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.11
+- New: anything connected that the widget cannot read is now shown instead of hidden. A Bluetooth device that sends no battery appears with its name and "--" ("no battery data"); a wireless USB receiver of a brand the widget does not know appears as "Connected, not recognized". No percentage is invented. "Save diagnostics" lists unrecognized receivers.
+- Changed: values that are estimates (a Bluetooth speaker that sends no battery, a device that reports a false 100 % when plugged in, a GameSir pad while charging) are drawn in grey, so they cannot be mistaken for real readings.
+
 ## 1.2.10
 - Fixed: a device source could freeze for good (for example the Bluetooth speaker not showing until you restarted the widget) when Windows blocked one reading while a device was connecting. Every reading now has a 25 s limit; if it hangs it is skipped and tried again on the next round.
 - Faster: switching a USB-receiver headset off now shows within about 35 s instead of up to ~2 min (HyperX is read every 10 s, other receivers every 15 s, and the double grace period is gone).

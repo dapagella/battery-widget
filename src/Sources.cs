@@ -22,7 +22,8 @@ namespace BatteryWidget
         public string Connection;   // "LIGHTSPEED", "Bluetooth", "USB"...
         public string Source;
         public bool Estimated;      // percentage is a model, not a reading
-        public bool SameAs(DeviceInfo o) { return o != null && Estimated == o.Estimated && Key == o.Key && Name == o.Name && Percent == o.Percent && Charging == o.Charging && Connection == o.Connection && Kind == o.Kind; }
+        public bool Unknown;        // something is connected that the widget does not know how to read (no percentage is shown)
+        public bool SameAs(DeviceInfo o) { return o != null && Estimated == o.Estimated && Unknown == o.Unknown && Key == o.Key && Name == o.Name && Percent == o.Percent && Charging == o.Charging && Connection == o.Connection && Kind == o.Kind; }
     }
 
     public interface ISource { string Name { get; } int IntervalSec { get; } List<DeviceInfo> Poll(); void Kick(); }
@@ -249,14 +250,14 @@ namespace BatteryWidget
                         pct = Estimator.Instance.Tick(true, playing, vol);
                         Log.W("estimate " + pct + "% " + Estimator.Instance.LastDebug);
                     }
-                    if (pct < 0 && !isPinned) continue; // only show unpinned BT devices that actually report a battery
+                    bool unknown = pct < 0 && !isPinned;     // connected, but it sends no battery: listed anyway, without a number
                     string ln = name.ToLowerInvariant();
                     Kind k = ln.Contains("speaker") || ln.Contains("soundbar") || ln.Contains("bar") ? Kind.Speaker
                            : ln.Contains("mouse") ? Kind.Mouse : ln.Contains("key") ? Kind.Keyboard
                            : ln.Contains("head") || ln.Contains("buds") || ln.Contains("pods") ? Kind.Headset
                            : ln.Contains("pad") || ln.Contains("controller") ? Kind.Gamepad : Kind.Other;
                     if (estimate && k == Kind.Other) k = Kind.Speaker;   // a pinned device without battery data is almost always a speaker
-                    res.Add(new DeviceInfo { Key = "bt:" + id, Name = name, Kind = k, Percent = pct, Connection = "Bluetooth", Source = "bt", Estimated = estimate });
+                    res.Add(new DeviceInfo { Key = "bt:" + id, Name = name, Kind = k, Percent = pct, Connection = "Bluetooth", Source = "bt", Estimated = estimate, Unknown = unknown });
                 }
             }
             catch (Exception e) { Log.W("bt: " + e.Message); }
@@ -494,7 +495,7 @@ namespace BatteryWidget
                 {
                     var now = DateTime.UtcNow; double hold = Math.Max(20, 2 * s.IntervalSec + 5);     // two missed readings in a row, then it is really gone
                     // Bluetooth / XInput report a disconnect as it happens, so a missing device there really is gone: no grace period
-                    if (s.Name == "ds4" || s.Name == "bt" || s.Name == "ble" || s.Name == "xinput") hold = 0;
+                    if (s.Name == "ds4" || s.Name == "bt" || s.Name == "ble" || s.Name == "xinput" || s.Name == "usbunknown") hold = 0;
                     foreach (var d in r) lastSeen[d.Key] = now;
                     List<DeviceInfo> prev; latest.TryGetValue(s.Name, out prev);
                     if (prev != null)
@@ -524,7 +525,7 @@ namespace BatteryWidget
 
         // When two sources see the same physical device (e.g. G HUB and direct HID++, or a Bluetooth node), the more
         // specific source wins and the other copy is dropped.
-        static readonly string[] Priority = { "ghub", "gamesir", "ds4", "hyperx", "headsets", "razer", "corsair", "hidpp", "bt", "ble", "xinput" };
+        static readonly string[] Priority = { "ghub", "gamesir", "ds4", "hyperx", "headsets", "razer", "corsair", "hidpp", "bt", "ble", "xinput", "usbunknown" };
         static string Norm(string s) { var sb = new System.Text.StringBuilder(); foreach (char c in (s ?? "").ToLowerInvariant()) if (char.IsLetterOrDigit(c)) sb.Append(c); return sb.ToString(); }
         static int Rank(string src) { int i = Array.IndexOf(Priority, src); return i < 0 ? 99 : i; }
 

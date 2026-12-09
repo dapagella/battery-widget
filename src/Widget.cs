@@ -112,7 +112,7 @@ namespace BatteryWidget
                 toaster.Show(new ToastItem { Title = "G915 X LIGHTSPEED TKL", Body = Loc.T("Batería baja") + ": 18 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Warn, Kind = Kind.Keyboard, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "HyperX Cloud II Wireless", Body = Loc.T("Batería muy baja") + ": 8 %. " + Loc.T("Conéctalo a cargar."), Accent = Theme.Bad, Kind = Kind.Headset, Seconds = 4 });
                 toaster.Show(new ToastItem { Title = "G305", Body = Loc.T("Cargado al 100 %.") + " " + Loc.T("Ya puedes desenchufarlo."), Accent = Theme.Good, Kind = Kind.Mouse, Seconds = 4 });
-                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.10)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
+                toaster.Show(new ToastItem { Title = Loc.T("Hay una versión nueva") + " (1.2.11)", Body = Loc.T("Se instala en unos segundos y el widget se reinicia solo."), Button = Loc.T("Actualizar"), OnButton = () => { }, Accent = Theme.Good, Kind = Kind.Other, Seconds = 5 });
             };
             t.Start();
         }
@@ -422,7 +422,7 @@ namespace BatteryWidget
 
         void UpdateItem(ItemView v, DeviceInfo d)
         {
-            var lc = Theme.Level(d.Percent);
+            var lc = d.Estimated ? Theme.TextDim : Theme.Level(d.Percent);     // grey = not a real reading
             bool ring = v.RingHost != null;
             v.Icon.Stroke = B(ring ? lc : (d.Percent < 0 ? Theme.TextDim : Theme.WithAlpha(Theme.Text, 0xE6)));
             if (v.Pct != null) { v.Pct.Text = PctText(d); v.Pct.Foreground = B(d.Percent < 0 ? Theme.TextDim : lc); }
@@ -438,8 +438,10 @@ namespace BatteryWidget
                 if (v.RingArc != null) v.RingHost.Children.Remove(v.RingArc);
                 if (d.Percent >= 0) { v.RingArc = Arc(v.RingHost.Width, d.Percent, lc, 2.2 * Sc()); v.RingHost.Children.Insert(1, v.RingArc); }
             }
-            string status = Loc.T(d.Charging ? "Cargando" : "Conectado"); string conn = Loc.T(d.Connection);
-            SetTipContent(v.Tip, d.Name, d.Percent >= 0 ? d.Percent + "%" : "--", lc, status, d.Estimated ? (string.IsNullOrEmpty(conn) ? Loc.T("Estimado") : conn + ", " + Loc.T("estimado")) : conn,
+            string status = Loc.T(d.Charging ? "Cargando" : d.Unknown ? "Conectado, no reconocido" : "Conectado"); string conn = Loc.T(d.Connection);
+            string note = d.Estimated ? "estimado" : d.Percent < 0 ? "sin dato de batería" : null;      // never leave a missing or modelled value unexplained
+            string line2 = note == null ? conn : string.IsNullOrEmpty(conn) ? Loc.T(char.ToUpper(note[0]) + note.Substring(1)) : conn + ", " + Loc.T(note);
+            SetTipContent(v.Tip, d.Name, d.Percent >= 0 ? d.Percent + "%" : "--", lc, status, line2,
                 d.Estimated ? null : History.Instance.RemainingText(d.Key, d.Percent, d.Charging));
         }
 

@@ -67,6 +67,10 @@ static class T
         Check("hub: a reading that hangs is abandoned after the limit (counts as a failed read)", stuck == null && sw.ElapsedMilliseconds < 3000);
         var fine = hub.PollWithTimeout(new FakeSource(0));
         Check("hub: a normal reading still returns its devices", fine != null && fine.Count == 1 && fine[0].Name == "fake");
+        Check("receiver detection: an unknown brand's '2.4G Wireless Receiver' is flagged", UsbReceiverSource.LooksLikeReceiver("2.4G Wireless Receiver", 0x1234));
+        Check("receiver detection: a wired keyboard is not", !UsbReceiverSource.LooksLikeReceiver("Gaming KB", 0x258A));
+        Check("receiver detection: brands with their own reader are skipped", !UsbReceiverSource.LooksLikeReceiver("USB Receiver", 0x046D) && !UsbReceiverSource.LooksLikeReceiver("XBOX 360 For Windows Wireless", 0x3537));
+        Check("receiver detection: no product name, nothing to say", !UsbReceiverSource.LooksLikeReceiver("", 0x1234));
         Check("GameSir charging estimate: starts at the last real level", GameSirSource.ChargeEstimate(20, 0) == 20);
         Check("GameSir charging estimate: grows ~0.8 %/min", GameSirSource.ChargeEstimate(20, 50) == 60);
         Check("GameSir charging estimate: never reaches 100 by guessing", GameSirSource.ChargeEstimate(90, 600) == 99);

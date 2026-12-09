@@ -53,6 +53,7 @@ namespace BatteryWidget
                 hub.Add(new BleBatterySource());
                 hub.Add(new GameSirSource(() => cfg.GamepadName));
                 hub.Add(new XInputSource(() => Loc.T("Control inalámbrico")));
+                hub.Add(new UsbReceiverSource());
 
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 // a bug must never take the widget down (or show a crash dialog): log it and keep going

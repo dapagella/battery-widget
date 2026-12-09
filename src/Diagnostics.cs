@@ -88,6 +88,18 @@ namespace BatteryWidget
             catch (Exception e) { sb.AppendLine("  error: " + e.Message); }
             sb.AppendLine();
 
+            // --- wireless receivers the widget does not know (listed in the widget as "not recognized") ---
+            sb.AppendLine("== Unrecognized wireless receivers ==");
+            try
+            {
+                var any = false;
+                foreach (var h in Native.FindHid(0, null).Where(x => !x.Path.ToLowerInvariant().Contains("{0000") && UsbReceiverSource.LooksLikeReceiver(x.Product, x.Vid)).GroupBy(x => x.Vid + ":" + x.Pid).Select(g => g.First()))
+                { any = true; sb.AppendLine("  " + h.Vid.ToString("X4") + ":" + h.Pid.ToString("X4") + " '" + h.Product + "' page=" + h.UsagePage.ToString("X") + "/" + h.Usage.ToString("X")); }
+                if (!any) sb.AppendLine("  (none)");
+            }
+            catch (Exception e) { sb.AppendLine("  error: " + e.Message); }
+            sb.AppendLine();
+
             // --- screens and taskbars (where the widget is placed) ---
             sb.AppendLine("== Screens ==");
             try

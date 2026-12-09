@@ -201,6 +201,7 @@ namespace BatteryWidget
         /// <summary>USB paths read "vid_054c&amp;pid_09cc"; Bluetooth HID paths read "vid&amp;0002054c_pid&amp;09cc" (vendor-source prefix 0002 = Bluetooth SIG, 0001 = USB-IF).</summary>
         public static bool PathMatches(string lowerPath, ushort vid, ushort[] pids)
         {
+            if (vid == 0) return true;     // 0 = every HID device (used to spot receivers nobody supports yet)
             string v = vid.ToString("x4");
             if (!lowerPath.Contains("vid_" + v) && !lowerPath.Contains("vid&0002" + v) && !lowerPath.Contains("vid&0001" + v)) return false;
             if (pids == null) return true;
