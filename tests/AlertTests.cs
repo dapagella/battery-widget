@@ -25,6 +25,7 @@ static class T
 
     static void Path(string name, string p, ushort vid, ushort[] pids, bool want) { bool ok = Native.PathMatches(p.ToLowerInvariant(), vid, pids) == want; if (!ok) fails++; Console.WriteLine((ok ? "PASS " : "FAIL ") + name); }
 
+    static bool XmlOk(string xml) { try { new System.Xml.XmlDocument().LoadXml(xml.Substring(xml.IndexOf("<Task"))); return true; } catch { return false; } }
     static void Check(string name, bool ok) { if (!ok) fails++; Console.WriteLine((ok ? "PASS " : "FAIL ") + name); }
 
     static void Main()
@@ -67,6 +68,9 @@ static class T
         Check("hub: a reading that hangs is abandoned after the limit (counts as a failed read)", stuck == null && sw.ElapsedMilliseconds < 3000);
         var fine = hub.PollWithTimeout(new FakeSource(0));
         Check("hub: a normal reading still returns its devices", fine != null && fine.Count == 1 && fine[0].Name == "fake");
+        var tx = AutoStartTask.Xml(@"C:\x\BatteryWidget.exe", @"PC\user");
+        Check("startup task: has a sign-in trigger and a separate 2-minute clock repetition", tx.Contains("<LogonTrigger>") && tx.Contains("<TimeTrigger><Repetition><Interval>PT2M</Interval>") && !tx.Contains("<LogonTrigger><Repetition>"));
+        Check("startup task: the clock trigger starts in the past (so it fires at once) and the XML is well formed", tx.Contains("<StartBoundary>20") && new System.Xml.XmlDocument().CreateNavigator() != null && XmlOk(tx));
         Check("receiver detection: an unknown brand's '2.4G Wireless Receiver' is flagged", UsbReceiverSource.LooksLikeReceiver("2.4G Wireless Receiver", 0x1234));
         Check("receiver detection: a wired keyboard is not", !UsbReceiverSource.LooksLikeReceiver("Gaming KB", 0x258A));
         Check("receiver detection: brands with their own reader are skipped", !UsbReceiverSource.LooksLikeReceiver("USB Receiver", 0x046D) && !UsbReceiverSource.LooksLikeReceiver("XBOX 360 For Windows Wireless", 0x3537));

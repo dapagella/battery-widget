@@ -58,7 +58,7 @@ namespace BatteryWidget
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 // a bug must never take the widget down (or show a crash dialog): log it and keep going
                 app.DispatcherUnhandledException += (s, e) => { Log.Err("UI error: " + e.Exception); e.Handled = true; };
-                app.SessionEnding += (s, e) => { if (!Config.LoadFailed) cfg.Save(); History.Instance.Flush(); Estimator.Instance.Flush(); Log.Note("exit (Windows is shutting down / signing out)"); };
+                app.SessionEnding += (s, e) => { if (!Config.LoadFailed) cfg.Save(); History.Instance.Flush(); Estimator.Instance.Flush(); Log.Note("exit (Windows asked the session to end: " + e.ReasonSessionEnding + ")"); };
                 var win = new WidgetWindow(cfg, hub);
                 win.Show();
                 hub.Start();

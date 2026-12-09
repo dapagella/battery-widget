@@ -9,7 +9,7 @@ function Find-Dll($name) {
 & "$root\build.ps1" | Out-Null
 $out = Join-Path $root 'dist\tests'; New-Item -ItemType Directory -Force $out | Out-Null
 Copy-Item "$root\dist\BatteryWidget.exe" "$out\BatteryWidget.exe" -Force
-$refs = 'PresentationCore','PresentationFramework','WindowsBase','System','System.Xaml' | % { Find-Dll $_ }
+$refs = 'PresentationCore','PresentationFramework','WindowsBase','System','System.Xaml','System.Xml' | % { Find-Dll $_ }
 & "$fw\csc.exe" -nologo "-out:$out\AlertTests.exe" "-r:$out\BatteryWidget.exe" ($refs | % { "-r:$_" }) "$PSScriptRoot\AlertTests.cs"
 if ($LASTEXITCODE -ne 0) { throw 'test build failed' }
 & "$out\AlertTests.exe"

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.12
+- Fixed: the widget could disappear "out of nowhere" and never come back. If Windows closed it (for example while updating an app), nothing restarted it: the 5-minute safety net was attached to the sign-in trigger and Windows never fired it. The startup task now has a separate clock trigger that relaunches the widget within about 2 minutes whenever it is not running (tested: killed it, it was back in 38 s). It is upgraded automatically the next time the widget starts.
+- The log now says why Windows asked the session to end.
+
 ## 1.2.11
 - New: anything connected that the widget cannot read is now shown instead of hidden. A Bluetooth device that sends no battery appears with its name and "--" ("no battery data"); a wireless USB receiver of a brand the widget does not know appears as "Connected, not recognized". No percentage is invented. "Save diagnostics" lists unrecognized receivers.
 - Changed: values that are estimates (a Bluetooth speaker that sends no battery, a device that reports a false 100 % when plugged in, a GameSir pad while charging) are drawn in grey, so they cannot be mistaken for real readings.

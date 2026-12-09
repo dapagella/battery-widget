@@ -17,14 +17,19 @@ namespace BatteryWidget
     {
         public const string TaskName = "BatteryWidget";
 
-        static string Xml(string exe, string user)
+        public static string Xml(string exe, string user)
         {
             Func<string, string> esc = SecurityElement.Escape;
+            // Two triggers: sign-in (fast start) and a clock repetition every 2 min that relaunches the widget if it is not running. The repetition
+            // used to be attached to the sign-in trigger, and Windows never fired it: after the widget was closed by Windows it stayed gone.
             return
 "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n" +
 "<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n" +
 "  <RegistrationInfo><Description>Battery Widget: starts the battery widget when you sign in.</Description></RegistrationInfo>\r\n" +
-"  <Triggers><LogonTrigger><Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><Enabled>true</Enabled><UserId>" + esc(user) + "</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>\r\n" +
+"  <Triggers>\r\n" +
+"    <LogonTrigger><Enabled>true</Enabled><UserId>" + esc(user) + "</UserId><Delay>PT5S</Delay></LogonTrigger>\r\n" +
+"    <TimeTrigger><Repetition><Interval>PT2M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition><StartBoundary>" + DateTime.Now.AddMinutes(-1).ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) + "</StartBoundary><Enabled>true</Enabled></TimeTrigger>\r\n" +
+"  </Triggers>\r\n" +
 "  <Principals><Principal id=\"Author\"><UserId>" + esc(user) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>\r\n" +
 "  <Settings>\r\n" +
 "    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>\r\n" +
