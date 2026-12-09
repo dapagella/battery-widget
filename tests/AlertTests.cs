@@ -3,6 +3,13 @@ using System.Collections.Generic;
 using BatteryWidget;
 
 // Feeds the real AlertEngine with scripted readings and a fake clock; prints what it would announce.
+class FakeSource : ISource
+{
+    readonly int delayMs; public FakeSource(int ms) { delayMs = ms; }
+    public string Name { get { return "fake"; } } public int IntervalSec { get { return 10; } } public void Kick() { }
+    public List<DeviceInfo> Poll() { System.Threading.Thread.Sleep(delayMs); return new List<DeviceInfo> { new DeviceInfo { Key = "fake", Name = "fake", Kind = Kind.Mouse, Percent = 50, Source = "fake" } }; }
+}
+
 static class T
 {
     static int fails;
@@ -54,6 +61,12 @@ static class T
         Check("left screen: can be dragged further left (the 1.2.5 bug pinned it over the clock)", WidgetWindow.PlaceX(-1920, 0, N, N, 104, -300, 1, false, -1920, 0, out bx) == -578);
         Check("left screen: app buttons limit works with negative coordinates", WidgetWindow.PlaceX(-1920, 0, N, -900, 104, -2000, 1, false, -1920, 0, out bx) == -894);
         Check("left screen: huge positive offset stays on screen", WidgetWindow.PlaceX(-1920, 0, N, N, 104, 5000, 1, false, -1920, 0, out bx) == -106);
+        var hub = new DeviceHub { PollTimeoutSec = 1 };
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var stuck = hub.PollWithTimeout(new FakeSource(4000));
+        Check("hub: a reading that hangs is abandoned after the limit (counts as a failed read)", stuck == null && sw.ElapsedMilliseconds < 3000);
+        var fine = hub.PollWithTimeout(new FakeSource(0));
+        Check("hub: a normal reading still returns its devices", fine != null && fine.Count == 1 && fine[0].Name == "fake");
         Check("GameSir charging estimate: starts at the last real level", GameSirSource.ChargeEstimate(20, 0) == 20);
         Check("GameSir charging estimate: grows ~0.8 %/min", GameSirSource.ChargeEstimate(20, 50) == 60);
         Check("GameSir charging estimate: never reaches 100 by guessing", GameSirSource.ChargeEstimate(90, 600) == 99);

@@ -33,7 +33,7 @@ namespace BatteryWidget
     public class HeadsetFamiliesSource : ISource
     {
         public string Name { get { return "headsets"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 15; } }
         public void Kick() { }
 
         class Spec
@@ -140,7 +140,7 @@ namespace BatteryWidget
     public class RazerSource : ISource
     {
         public string Name { get { return "razer"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 15; } }
         public void Kick() { }
         static readonly byte[] Tids = { 0x1F, 0x3F, 0xFF, 0x9F, 0x2F };
         readonly Dictionary<string, byte> goodTid = new Dictionary<string, byte>();
@@ -192,7 +192,7 @@ namespace BatteryWidget
     public class LogitechHidppSource : ISource
     {
         public string Name { get { return "hidpp"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 15; } }
         public void Kick() { }
         public static bool AlwaysOn;   // --hidpp: also run while G HUB is open (for testing)
         const byte Sw = 0x07;
@@ -288,7 +288,7 @@ namespace BatteryWidget
     public class CorsairBragiSource : ISource
     {
         public string Name { get { return "corsair"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 15; } }
         public void Kick() { }
 
         static byte[] Get(Native.HidInfo h, byte target, byte prop)

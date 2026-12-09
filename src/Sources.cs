@@ -176,10 +176,9 @@ namespace BatteryWidget
     public class HyperXSource : ISource
     {
         public string Name { get { return "hyperx"; } }
-        public int IntervalSec { get { return 30; } }
+        public int IntervalSec { get { return 10; } }     // switching the headset off shows up within ~35 s (10 s reading + 25 s grace in DeviceHub)
         static readonly ushort[] Pids = { 0x1718, 0x0b92, 0x16ea, 0x16eb };
         Native.HidInfo cached;
-        bool had;
         public void Kick() { }
 
         static byte[] Packet(byte cmd)
@@ -211,9 +210,7 @@ namespace BatteryWidget
                 }
             }
             catch (Exception e) { Log.W("hyperx: " + e.Message); return null; }
-            if (res.Count == 0 && had) { had = false; return null; } // one-poll grace if a read just failed
-            had = res.Count > 0;
-            return res;
+            return res;      // a missed reading is covered by the grace period in DeviceHub, not here (two graces made it take minutes)
         }
     }
 
@@ -466,16 +463,36 @@ namespace BatteryWidget
         // more than HoldSeconds of real time; extra "refresh now" readings can't shorten that.
         readonly Dictionary<string, DateTime> lastSeen = new Dictionary<string, DateTime>();
 
+        public int PollTimeoutSec = 25;
+
+        /// <summary>One reading, with a hard time limit. Windows calls (audio, Bluetooth, USB) can block for a long time while a device is
+        /// connecting; without a limit that one reading never returned and the source stayed frozen until the widget was restarted.
+        /// A reading that takes too long is abandoned (its thread finishes or dies on its own) and counts as a failed read: null.</summary>
+        public List<DeviceInfo> PollWithTimeout(ISource s)
+        {
+            List<DeviceInfo> res = null;
+            var done = new ManualResetEvent(false);      // not disposed: an abandoned reading may still signal it later
+            var th = new Thread(() =>
+            {
+                try { res = s.Poll(); }
+                catch (Exception e) { Log.W(s.Name + " poll crashed: " + e.Message); }
+                finally { done.Set(); }
+            }) { IsBackground = true, Name = "poll-" + s.Name };
+            th.Start();
+            if (done.WaitOne(PollTimeoutSec * 1000)) return res;
+            Log.Note(s.Name + " reading took longer than " + PollTimeoutSec + " s: skipped, will try again");
+            return null;
+        }
+
         void Update(ISource s)
         {
-            List<DeviceInfo> r;
-            try { r = s.Poll(); } catch (Exception e) { Log.W(s.Name + " poll crashed: " + e.Message); r = null; }
+            List<DeviceInfo> r = PollWithTimeout(s);
             bool changed;
             lock (lk)
             {
                 if (r != null)
                 {
-                    var now = DateTime.UtcNow; double hold = Math.Max(60, 2 * s.IntervalSec + 10);
+                    var now = DateTime.UtcNow; double hold = Math.Max(20, 2 * s.IntervalSec + 5);     // two missed readings in a row, then it is really gone
                     // Bluetooth / XInput report a disconnect as it happens, so a missing device there really is gone: no grace period
                     if (s.Name == "ds4" || s.Name == "bt" || s.Name == "ble" || s.Name == "xinput") hold = 0;
                     foreach (var d in r) lastSeen[d.Key] = now;

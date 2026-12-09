@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.10
+- Fixed: a device source could freeze for good (for example the Bluetooth speaker not showing until you restarted the widget) when Windows blocked one reading while a device was connecting. Every reading now has a 25 s limit; if it hangs it is skipped and tried again on the next round.
+- Faster: switching a USB-receiver headset off now shows within about 35 s instead of up to ~2 min (HyperX is read every 10 s, other receivers every 15 s, and the double grace period is gone).
+
 ## 1.2.9
 - New: a GameSir pad that is charging now shows a percentage instead of "--". The receiver only says "charging" and gives no level, so the widget starts from the last real reading (remembered between runs) and estimates about 0.8 %/min while charging, marked "estimated" in the tooltip. Once the pad stops charging, the real value is shown again. With no earlier real reading it still shows "--".
 
